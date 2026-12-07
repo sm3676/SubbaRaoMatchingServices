@@ -114,7 +114,7 @@ function brandBanner() {
         <div class="wedding-banner">
             <img
                 src="assets/banner.png"
-                alt="Subba Rao Matching Services wedding banner"
+                alt="Hi-Tech Marriage Link wedding banner"
                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
             >
             <div style="
@@ -130,7 +130,7 @@ function brandBanner() {
             ">
                 <div style="font-size:38px">🕉️ 🪔</div>
                 <h1 style="margin:8px 0;color:#fffaf0">
-                    Subba Rao Matching Services
+                    Hi-Tech Marriage Link
                 </h1>
                 <p style="margin:0;color:#f0d9a8">
                     Tradition • Trust • Togetherness
@@ -149,13 +149,13 @@ function brandBanner() {
 
 
 function login() {
-    document.title = 'Subba Rao Matching Services';
+    document.title = 'Hi-Tech Marriage Link';
 
     app.innerHTML = `
         ${brandBanner()}
 
         <form class="login" onsubmit="signin(event)">
-            <h1>🪔 Subba Rao Matching Services</h1>
+            <h1>🪔 Hi-Tech Marriage Link</h1>
             <p class="muted">Tradition • Trust • Togetherness</p>
             <p class="muted">Private family matchmaking workspace</p>
 
@@ -479,7 +479,7 @@ function toggleLang() {
 
 
 function render() {
-    document.title = 'Subba Rao Matching Services';
+    document.title = 'Hi-Tech Marriage Link';
 
     console.log("BANNER FUNCTION:", typeof brandBanner);
     console.log("BANNER HTML:", brandBanner());
@@ -488,7 +488,7 @@ function render() {
 
         <div class="layout">
             <aside class="side">
-                <h2>🪔 Subba Rao Matching Services</h2>
+                <h2>🪔 Hi-Tech Marriage Link</h2>
                 <p class="muted">Tradition • Trust • Togetherness</p>
 
                 ${[
@@ -570,7 +570,7 @@ async function load() {
                     ">
                         <div style="font-size:42px">🕉️</div>
                         <div>
-                            <h2>Welcome to Subba Rao Matching Services</h2>
+                            <h2>Welcome to Hi-Tech Marriage Link</h2>
                             <p>
                                 Tradition • Trust • Togetherness
                             </p>
@@ -1388,7 +1388,7 @@ async function createSharingCard(profileId) {
                         color:#8b6b3d;
                         font-weight:bold;
                     ">
-                        SUBBA RAO MATCHING SERVICES
+                        Hi-Tech Marriage Link
                     </div>
                     <div style="font-size:12px;color:#8b6b3d;margin-top:5px">
                         Tradition • Trust • Togetherness
@@ -1477,7 +1477,7 @@ async function createSharingCard(profileId) {
                     color:#8b6b3d;
                     font-size:12px;
                 ">
-                    🪔 Subba Rao Matching Services 🪔
+                    🪔 Hi-Tech Marriage Link 🪔
                     <div style="margin-top:5px">
                         Tradition • Trust • Togetherness
                     </div>
@@ -1597,7 +1597,7 @@ async function shareToWhatsApp() {
         );
 
         const shareText =
-            '🪔 Subba Rao Matching Services\n' +
+            '🪔 Hi-Tech Marriage Link\n' +
             'Candidate matrimonial profile attached.\n' +
             'Tradition • Trust • Togetherness';
 
