@@ -173,7 +173,7 @@ const n=[M.loc,M.age,M.job].filter(Boolean).length;el.innerHTML=`<div class="row
 function stxt(p){const L=(a,b)=>b?`${a}: ${b}`:"",j=(...x)=>x.filter(Boolean).join(" | ");return [`*${p.name}*`,j(L("Age",age(p)),L("Height",p.height)),L("Location",loc(p)),j(L("Job",p.job),p.salary?`Salary: ₹${p.salary} lakh/year`:""),L("Education",p.education),j(L("DOB",p.dob),L("Time",p.tob)),j(L("Rashi",p.rashi),L("Nakshatra",p.star)),j(L("Gothram",p.gothram),L("Maternal gothram",p.mg)),j(L("Caste",p.caste),L("Complexion",p.complexion)),L("Siblings",p.siblings),L("Father",p.father),L("Father’s occupation",p.fatherOccupation),L("Mother",p.mother),L("Mother’s occupation",p.motherOccupation)].filter(Boolean).join("\n")}
 function pr(){const p=P.find(x=>x.id==V.id);if(!p){V={v:"find"};return render()}
 const ph=p.photos;S=Math.min(S,Math.max(ph.length-1,0));
-$("#app").innerHTML=`${back("Back","find")}<h1>Profile / ${esc(p.name)}</h1><div class="g g2" style="margin-top:18px;align-items:start"><div class="c"><h3>Original photo</h3><div class="big" id="originalPhotoZoom" role="button" tabindex="0" aria-label="Open original photo full screen" style="margin-top:14px">${ph[S]?`<img src="${ph[S]}" alt="">`:"No photo yet"}</div><div class="th">${ph.map((x,i)=>`<img src="${x}" class="${i==S?"on":""}" data-s="${i}" alt="">`).join("")}</div><div class="row"><label class="btn o" style="margin:0;cursor:pointer;color:var(--ink)">+ Add photo<input type="file" id="ap" accept="image/*" multiple hidden></label><button class="btn" id="sp">Share to WhatsApp</button></div></div><div><div class="c"><div class="row"><h3>Profile details</h3><button class="btn o" id="ed">${E?"Cancel":"Edit"}</button></div>${E?`<div id="ef">${F.map(f=>fld(f,p[f[0]]??"","e_")).join("")}</div><button class="btn p" id="se" style="margin-top:14px">Save changes</button>`:`<div class="dl" style="margin-top:8px">${F.map(f=>`<div><span>${f[1].replace(" (₹ lakh / year)","").replace(" (if Others)","")}</span><span>${esc(f[0]=="age"?p.age:f[0]=="locG"?p.locG:f[0]=="salary"&&p.salary?"₹"+p.salary+" lakh / year":p[f[0]]||"–")}</span></div>`).join("")}</div><div style="text-align:right;margin-top:14px"><button class="btn" id="st">Share details</button></div>`}</div><div class="c" style="margin-top:16px"><h3>Source</h3><div class="dl" style="grid-template-columns:1fr"><div><span>WhatsApp chat</span><span>${esc(p.chat||"–")}</span></div><div><span>Received date</span><span>${esc(p.rcv||"–")}</span></div></div></div><div style="margin-top:16px">${(canManageAll||p.ownerId===viewerId)?(D?`<p>Delete ${esc(p.name)} and all photos for good?</p><button class="btn r" id="dy">Yes, delete</button> <button class="btn o" id="dn">Keep</button>`:`<button class="btn r" id="dl">Delete profile</button>`):`<p class="m">Only the original submitter or admin can delete this profile.</p>`}</div></div></div>`}
+$("#app").innerHTML=`${back("Back","find")}<h1>Profile / ${esc(p.name)}</h1><div class="g g2" style="margin-top:18px;align-items:start"><div class="c"><h3>Original photo</h3><div class="big" id="originalPhotoZoom" role="button" tabindex="0" aria-label="Open original photo full screen" style="margin-top:14px">${ph[S]?`<img src="${ph[S]}" alt="">`:"No photo yet"}</div><div class="th">${ph.map((x,i)=>`<img src="${x}" class="${i==S?"on":""}" data-s="${i}" alt="">`).join("")}</div><div class="row"><label class="btn o" style="margin:0;cursor:pointer;color:var(--ink)">+ Add photo<input type="file" id="ap" accept="image/*" multiple hidden></label><button class="btn" id="sp">Share to WhatsApp</button><button class="btn o" id="spweb">WhatsApp Web photos</button></div></div><div><div class="c"><div class="row"><h3>Profile details</h3><button class="btn o" id="ed">${E?"Cancel":"Edit"}</button></div>${E?`<div id="ef">${F.map(f=>fld(f,p[f[0]]??"","e_")).join("")}</div><button class="btn p" id="se" style="margin-top:14px">Save changes</button>`:`<div class="dl" style="margin-top:8px">${F.map(f=>`<div><span>${f[1].replace(" (₹ lakh / year)","").replace(" (if Others)","")}</span><span>${esc(f[0]=="age"?p.age:f[0]=="locG"?p.locG:f[0]=="salary"&&p.salary?"₹"+p.salary+" lakh / year":p[f[0]]||"–")}</span></div>`).join("")}</div><div style="text-align:right;margin-top:14px"><button class="btn" id="st">Share details</button></div>`}</div><div class="c" style="margin-top:16px"><h3>Source</h3><div class="dl" style="grid-template-columns:1fr"><div><span>WhatsApp chat</span><span>${esc(p.chat||"–")}</span></div><div><span>Received date</span><span>${esc(p.rcv||"–")}</span></div></div></div><div style="margin-top:16px">${(canManageAll||p.ownerId===viewerId)?(D?`<p>Delete ${esc(p.name)} and all photos for good?</p><button class="btn r" id="dy">Yes, delete</button> <button class="btn o" id="dn">Keep</button>`:`<button class="btn r" id="dl">Delete profile</button>`):`<p class="m">Only the original submitter or admin can delete this profile.</p>`}</div></div></div>`}
 function rs(f){return new Promise(r=>{const i=new Image,u=URL.createObjectURL(f);i.onload=()=>{const k=Math.min(1,700/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);r(c.toDataURL("image/jpeg",.7))};i.src=u})}
 // Text sharing retains contact filtering; original photo sharing does not redact.
 const contactPattern=/(?:\+?\d[\d\s().-]{7,}\d)|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g;
@@ -182,9 +182,9 @@ async function shareT(t){const safe=cleanShareText(t);try{if(navigator.share)awa
 function closeSharePreview(){document.getElementById('sharePreview')?.remove()}
 // Simple original-image sharing. Images are not cropped, blurred or recompressed.
 // IMPORTANT: A biodata screenshot may contain phone numbers and addresses.
-async function shareP(p){
+async function shareP(p,webOnly=false){
  if(!p||!p.photos.length)return toast('No photo available to share.');
- if(window.NativePhotoShare && typeof window.NativePhotoShare.postMessage==='function') {
+ if(!webOnly && window.NativePhotoShare && typeof window.NativePhotoShare.postMessage==='function') {
   try { window.NativePhotoShare.postMessage(JSON.stringify(p.photos)); } catch(e) { toast('Could not start Android sharing.'); }
   return;
  }
@@ -198,11 +198,29 @@ async function shareP(p){
    const ext=blob.type==='image/png'?'png':blob.type==='image/webp'?'webp':blob.type==='image/gif'?'gif':'jpg';
    files.push(new File([blob],`profile-photo-${i+1}.${ext}`,{type:blob.type}));
   }
-  if(!navigator.share||!navigator.canShare?.({files}))throw Error('This browser cannot share photos directly. Open the app in Chrome on your phone.');
-  await navigator.share({files});
+  if(!webOnly && navigator.share && navigator.canShare?.({files})) {
+   try { await navigator.share({files}); return; } catch(e) { if(e.name==='AbortError')return; }
+  }
+  if(await sendToWhatsAppExtension(files)) return;
+  toast("Chrome extension not available. Install it and reload this page.");
  }catch(e){if(e.name!=='AbortError')toast(e.message||'Could not share photos.');}
 }
 
+async function sendToWhatsAppExtension(files){
+ const images=await Promise.all(files.map(f=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve({name:f.name,data:r.result});r.onerror=reject;r.readAsDataURL(f)})));
+ return new Promise(resolve=>{const id=crypto.randomUUID();const listener=e=>{if(e.source===window&&e.origin===location.origin&&e.data?.type==='HT_WA_RESULT'&&e.data.id===id){clearTimeout(timer);window.removeEventListener('message',listener);if(e.data.error)toast(e.data.error);resolve(!!e.data.ok)}};const timer=setTimeout(()=>{window.removeEventListener('message',listener);resolve(false)},10000);window.addEventListener('message',listener);window.postMessage({type:'HT_WA_SHARE',id,images},location.origin)});
+}
+function showWebPhotoShare(files){
+ const old=document.getElementById('webPhotoShare');if(old)old.remove();
+ const panel=document.createElement('div');panel.id='webPhotoShare';panel.className='md';
+ const body=document.createElement('div');body.className='c';
+ const heading=document.createElement('h2');heading.textContent='Share photos on WhatsApp Web';body.appendChild(heading);
+ const note=document.createElement('p');note.textContent='Download each original photo, open WhatsApp Web, then attach the downloaded photos in your chat. Original contact details remain visible.';body.appendChild(note);
+ const urls=[];
+ files.forEach((file,i)=>{const url=URL.createObjectURL(file);urls.push(url);const a=document.createElement('a');a.className='btn o';a.style.display='block';a.style.margin='8px 0';a.href=url;a.download=file.name;a.textContent='Download photo '+(i+1);body.appendChild(a);});
+ const wa=document.createElement('a');wa.className='btn p';wa.href='https://web.whatsapp.com/';wa.target='_blank';wa.rel='noopener noreferrer';wa.textContent='Open WhatsApp Web';body.appendChild(wa);
+ const close=document.createElement('button');close.className='btn o';close.textContent='Close';close.onclick=()=>{panel.remove();setTimeout(()=>urls.forEach(u=>URL.revokeObjectURL(u)),60000);};body.appendChild(close);panel.appendChild(body);document.body.appendChild(panel);
+}
 function popup(ph){N={photos:ph||[]};const m=document.createElement("div");m.className="md";m.id="md";document.body.appendChild(m);pm()}
 function pm(){const m=$("#md"),cs=[...new Set(P.map(p=>p.chat).filter(Boolean))];const old={};F.forEach(f=>{const e=$("#n_"+f[0]);if(e)old[f[0]]=e.value});const oc=$("#n_chat")?$("#n_chat").value:"";
 m.innerHTML=`<div><div class="row"><h2 style="margin:0">New profile</h2><button class="btn o" id="nc">Close</button></div><div class="g g2" style="margin-top:14px;align-items:start"><div class="c"><h3>Candidate photos</h3><div class="big" style="margin-top:12px">${N.photos[0]?`<img src="${N.photos[0]}" alt="">`:"Add a photo"}</div><div class="th">${N.photos.map((x,i)=>`<img src="${x}" data-x="${i}" title="Tap to remove" alt="">`).join("")}</div><label class="btn o" style="cursor:pointer;color:var(--ink);display:inline-block">+ Add photo<input type="file" id="np" accept="image/*" multiple hidden></label><p class="m" style="font-size:14px">Enter profile details manually. Photos do not fill these fields.</p></div><div class="c"><h3>Profile details</h3>${F.map(f=>fld(f,old[f[0]]||"","n_")).join("")}<label for="n_chat">WhatsApp chat (source)</label><input id="n_chat" list="cs" value="${esc(oc)}" placeholder="Which chat did this come from?"><datalist id="cs">${cs.map(c=>`<option value="${esc(c)}">`).join("")}</datalist><button class="btn p" id="ns" style="width:100%;margin-top:18px">Save profile</button></div></div></div>`}
@@ -256,6 +274,7 @@ else if(c("#nc"))$("#md").remove();
 else if(x=c("[data-x]")){N.photos.splice(+x.dataset.x,1);if(N.files)N.files.splice(+x.dataset.x,1);pm()}
 else if(c("#ns")){const o=rd("n_",{});if(!o.name.trim())return toast("Enter the name first.");if(!/^(woman|man|female|male)$/i.test(o.gender))return toast("Type Woman or Man for gender.");o.chat=$("#n_chat").value.trim();o.rcv=new Date().toISOString().slice(0,10);const files=N.files||[];try{const created=await api('/api/profiles',{method:'POST',body:JSON.stringify(toCloud(o))});if(files.length)await uploadPhotos(created,files);$("#md").remove();Q="";await loadProfiles();V={v:"prof",id:created.id};S=0;E=0;D=0;render();await loadPhotos(P.find(p=>p.id==created.id));toast("Profile saved.")}catch(err){toast(err.message)}}else if(x=c("[data-s]")){S=+x.dataset.s;pr()}
 else if(c("#sp"))shareP(P.find(p=>p.id==V.id));
+else if(c("#spweb"))shareP(P.find(p=>p.id==V.id),true);
 else if(c("#st"))shareT(stxt(P.find(p=>p.id==V.id)));
 else if(c("#ed")){E=!E;pr()}
 else if(c("#se")){const p=P.find(p=>p.id==V.id),draft={...p};rd("e_",draft);if(!/^(woman|man|female|male)$/i.test(draft.gender))return toast("Type Woman or Man for gender.");try{await api("/api/profiles/"+encodeURIComponent(p.id),{method:"PATCH",body:JSON.stringify(toCloud(draft))});draft.gender=/^(woman|female)$/i.test(draft.gender)?"Woman":"Man";Object.assign(p,draft);E=0;pr();toast("Changes saved.")}catch(err){toast(err.message)}}
