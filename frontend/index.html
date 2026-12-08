@@ -179,26 +179,29 @@ function rs(f){return new Promise(r=>{const i=new Image,u=URL.createObjectURL(f)
 const contactPattern=/(?:\+?\d[\d\s().-]{7,}\d)|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g;
 function cleanShareText(s){return String(s||'').split('\n').filter(line=>!/(?:phone|mobile|contact|whatsapp|e-?mail|address|father.*number|mother.*number)\s*:/i.test(line)).map(line=>line.replace(contactPattern,'').trim()).filter(Boolean).join('\n')}
 async function shareT(t){const safe=cleanShareText(t);try{if(navigator.share)await navigator.share({text:safe});else window.open('https://wa.me/?text='+encodeURIComponent(safe),'_blank','noopener')}catch(e){if(e.name!=='AbortError')toast('Could not share details.')}}
-function closeSharePreview(){document.getElementById('sharePreview')?.remove()}
-// Simple original-image sharing. Images are not cropped, blurred or recompressed.
-// IMPORTANT: A biodata screenshot may contain phone numbers and addresses.
+let shareRun=0;
+function closeSharePreview(){shareRun++;document.getElementById('sharePreview')?.remove()}
 async function shareP(p){
- if(!p||!p.photos.length)return toast('No photo available to share.');
- const ok=window.confirm('Share the original image(s) exactly as uploaded?\n\nWARNING: Biodata screenshots can contain visible phone numbers, addresses and other contact details. They will NOT be hidden.\n\nPress OK only if you want to share everything visible in the image.');
- if(!ok)return;
- try{
-  const files=[];
-  for(let i=0;i<p.photos.length;i++){
-   const r=await fetch(p.photos[i],{mode:'cors',credentials:'omit'});
-   if(!r.ok)throw Error('Photo download failed.');
-   const blob=await r.blob();
-   if(!blob.type.startsWith('image/'))throw Error('Invalid photo file.');
-   const ext=blob.type==='image/png'?'png':blob.type==='image/webp'?'webp':blob.type==='image/gif'?'gif':'jpg';
-   files.push(new File([blob],`profile-photo-${i+1}.${ext}`,{type:blob.type}));
-  }
-  if(!navigator.share||!navigator.canShare?.({files}))throw Error('This browser cannot share photos directly. Open the app in Chrome on your phone.');
-  await navigator.share({files});
- }catch(e){if(e.name!=='AbortError')toast(e.message||'Could not share photos.');}
+ if(!p?.photos?.length)return toast('No photo available to share.');
+ closeSharePreview();const run=shareRun, items=[];let index=0,start=null,worker=null;
+ const panel=document.createElement('div');panel.id='sharePreview';panel.style.cssText='position:fixed;inset:0;z-index:99999;background:#fff;overflow:auto;padding:16px;color:#222';
+ panel.innerHTML=`<h2>Private photo sharing</h2><p>Hide all contact details. Drag over any remaining phone, email, address, QR code or social handle. Check every image before sharing.</p><button id="rpClose">Cancel</button> <button id="rpPrev">Previous</button> <button id="rpNext">Next</button> <button id="rpUndo">Undo last hide</button><p id="rpStatus">Loading photos…</p><label>Cover colour <input id="rpColor" type="color" value="#ffffff"></label> <label><input id="rpPick" type="checkbox" checked> Match nearby background</label><div><canvas id="rpCanvas" style="max-width:100%;height:auto;touch-action:none;border:1px solid #ccc"></canvas></div><label><input id="rpCheck" type="checkbox" disabled> I checked this entire image; no contact details remain.</label><p><button id="rpShare" disabled>Share reviewed photos</button></p>`;
+ document.body.appendChild(panel);const el=id=>panel.querySelector('#'+id), canvas=el('rpCanvas'),ctx=canvas.getContext('2d');let ready=false;
+ const active=()=>run===shareRun&&panel.isConnected;
+ function buttons(){el('rpShare').disabled=!ready||!items.length||!items.every(x=>x.checked);el('rpCheck').disabled=!ready;el('rpPrev').disabled=!ready||index===0;el('rpNext').disabled=!ready||index>=items.length-1;el('rpUndo').disabled=!ready||!items[index]?.boxes.length;}
+ function paint(){const a=items[index];if(!a)return;canvas.width=a.img.width;canvas.height=a.img.height;ctx.drawImage(a.img,0,0);for(const b of a.boxes){ctx.fillStyle=b.color;ctx.fillRect(b.x,b.y,b.w,b.h)}el('rpCheck').checked=a.checked;el('rpStatus').textContent=`Photo ${index+1} of ${items.length} — ${a.note||'Review manually'}`;buttons()}
+ function cover(a,x,y,w,h){x=Math.max(0,Math.floor(x));y=Math.max(0,Math.floor(y));w=Math.min(a.img.width-x,Math.ceil(w));h=Math.min(a.img.height-y,Math.ceil(h));if(w<2||h<2)return;let color=el('rpColor').value;if(el('rpPick').checked){const c=a.base.getContext('2d'),samples=[];for(let i=1;i<=7;i++){const xx=Math.min(a.img.width-1,Math.max(0,Math.round(x+w*i/8))),yy=Math.max(0,y-4);const d=c.getImageData(xx,yy,1,1).data;samples.push([d[0],d[1],d[2]])}color='rgb('+[0,1,2].map(k=>samples.map(s=>s[k]).sort((a,b)=>a-b)[3]).join(',')+')'}a.boxes.push({x,y,w,h,color});a.checked=false;}
+ function pos(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height}}
+ canvas.onpointerdown=e=>{if(!ready)return;start=pos(e);canvas.setPointerCapture(e.pointerId)};canvas.onpointercancel=()=>start=null;canvas.onpointerup=e=>{if(!start||!ready)return;const q=pos(e);cover(items[index],Math.min(start.x,q.x),Math.min(start.y,q.y),Math.abs(q.x-start.x),Math.abs(q.y-start.y));start=null;paint()};
+ el('rpClose').onclick=()=>{closeSharePreview();worker?.terminate().catch(()=>{})};el('rpPrev').onclick=()=>{index--;paint()};el('rpNext').onclick=()=>{index++;paint()};el('rpUndo').onclick=()=>{items[index].boxes.pop();items[index].checked=false;paint()};el('rpCheck').onchange=e=>{items[index].checked=e.target.checked;buttons()};
+ let files=[];el('rpShare').onclick=async()=>{if(!active()||!ready||!items.every(x=>x.checked))return;try{if(!navigator.share||!navigator.canShare?.({files}))throw Error('Photo sharing unavailable on this device.');await navigator.share({files});closeSharePreview()}catch(e){if(e.name!=='AbortError')toast(e.message)}};
+ // Prepare flattened copies before the share click to preserve browser user activation.
+ async function prepare(){files=[];for(const a of items){const c=document.createElement('canvas');c.width=a.img.width;c.height=a.img.height;const g=c.getContext('2d');g.drawImage(a.img,0,0);for(const b of a.boxes){g.fillStyle=b.color;g.fillRect(b.x,b.y,b.w,b.h)}const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob)throw Error('Image export failed');files.push(new File([blob],`private-profile-${files.length+1}.png`,{type:'image/png'}))}}
+ el('rpCheck').onchange=async e=>{items[index].checked=e.target.checked;el('rpShare').disabled=true;if(items.every(x=>x.checked)){ready=false;buttons();try{await prepare()}catch(err){items[index].checked=false;toast(err.message)}finally{ready=true;if(active())paint()}}else buttons()};
+ try{for(const url of p.photos){const r=await fetch(url,{mode:'cors',credentials:'omit'});if(!r.ok)throw Error('Photo download failed');const blob=await r.blob();const img=await createImageBitmap(blob);if(!active()){img.close();return}const base=document.createElement('canvas');base.width=img.width;base.height=img.height;base.getContext('2d').drawImage(img,0,0);items.push({img,base,boxes:[],checked:false})}
+ el('rpStatus').textContent='Loading automatic contact detection…';
+ try{if(!window.Tesseract)await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=resolve;s.onerror=reject;document.head.appendChild(s);setTimeout(()=>reject(Error('OCR timeout')),15000)});if(!active())return;worker=await Tesseract.createWorker('eng');for(const a of items){if(!active())break;const {data}=await worker.recognize(a.base);const lines=data.lines||[];for(let i=0;i<lines.length;i++){const l=lines[i],t=l.text||'';if(/\b(address|contact|phone|mobile|whatsapp|e-?mail|instagram|telegram)\b|[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:\+?\d[\d ().-]{8,}\d)/i.test(t)){const b=l.bbox;cover(a,b.x0-4,b.y0-4,b.x1-b.x0+8,b.y1-b.y0+8)}}a.note='Automatic suggestions applied; check all lines, especially multiline addresses.'}}catch(e){for(const a of items)a.note='Automatic detection unavailable or incomplete. Hide contacts manually.'}finally{if(worker)await worker.terminate().catch(()=>{})}
+ if(!active())return;ready=true;paint();}catch(e){if(active()){el('rpStatus').textContent=e.message||'Could not load photos';buttons()}}
 }
 
 function popup(ph){N={photos:ph||[]};const m=document.createElement("div");m.className="md";m.id="md";document.body.appendChild(m);pm()}
