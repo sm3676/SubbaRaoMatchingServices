@@ -184,6 +184,10 @@ function closeSharePreview(){document.getElementById('sharePreview')?.remove()}
 // IMPORTANT: A biodata screenshot may contain phone numbers and addresses.
 async function shareP(p){
  if(!p||!p.photos.length)return toast('No photo available to share.');
+ if(window.NativePhotoShare && typeof window.NativePhotoShare.postMessage==='function') {
+  try { window.NativePhotoShare.postMessage(JSON.stringify(p.photos)); } catch(e) { toast('Could not start Android sharing.'); }
+  return;
+ }
  try{
   const files=[];
   for(let i=0;i<p.photos.length;i++){
