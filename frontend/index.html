@@ -188,6 +188,9 @@ async function shareP(p,webOnly=false){
   try { window.NativePhotoShare.postMessage(JSON.stringify(p.photos)); } catch(e) { toast('Could not start Android sharing.'); }
   return;
  }
+ if(webOnly || !navigator.share || !navigator.canShare){
+  try{await sendToWhatsAppExtension(p.photos);}catch(e){toast(e.message);}return;
+ }
  try{
   const files=[];
   for(let i=0;i<p.photos.length;i++){
@@ -201,14 +204,13 @@ async function shareP(p,webOnly=false){
   if(!webOnly && navigator.share && navigator.canShare?.({files})) {
    try { await navigator.share({files}); return; } catch(e) { if(e.name==='AbortError')return; }
   }
-  if(await sendToWhatsAppExtension(files)) return;
+  if(await sendToWhatsAppExtension(p.photos)) return;
   toast("Chrome extension not available. Install it and reload this page.");
  }catch(e){if(e.name!=='AbortError')toast(e.message||'Could not share photos.');}
 }
 
-async function sendToWhatsAppExtension(files){
- const images=await Promise.all(files.map(f=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve({name:f.name,data:r.result});r.onerror=reject;r.readAsDataURL(f)})));
- return new Promise(resolve=>{const id=crypto.randomUUID();const listener=e=>{if(e.source===window&&e.origin===location.origin&&e.data?.type==='HT_WA_RESULT'&&e.data.id===id){clearTimeout(timer);window.removeEventListener('message',listener);if(e.data.error)toast(e.data.error);resolve(!!e.data.ok)}};const timer=setTimeout(()=>{window.removeEventListener('message',listener);resolve(false)},10000);window.addEventListener('message',listener);window.postMessage({type:'HT_WA_SHARE',id,images},location.origin)});
+async function sendToWhatsAppExtension(urls){
+ return new Promise((resolve,reject)=>{const id=crypto.randomUUID();const listener=e=>{if(e.source===window&&e.origin===location.origin&&e.data?.type==='HT_WA_RESULT'&&e.data.id===id){clearTimeout(timer);window.removeEventListener('message',listener);if(e.data.ok)resolve(true);else reject(Error(e.data.error||'Extension failed.'));}};const timer=setTimeout(()=>{window.removeEventListener('message',listener);reject(Error('Extension did not respond. Check installation and reload.'));},120000);window.addEventListener('message',listener);window.postMessage({type:'HT_WA_SHARE',id,urls},location.origin)});
 }
 function showWebPhotoShare(files){
  const old=document.getElementById('webPhotoShare');if(old)old.remove();
