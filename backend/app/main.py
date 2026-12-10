@@ -1171,6 +1171,63 @@ def update_profile(
 # OCR INTAKE
 # --------------------------------------------------
 
+def extract_profile_fields(text):
+    aliases = {
+        "name": ["name", "candidate name", "full name", "పేరు"],
+        "gender": ["gender", "sex"], "dob": ["dob", "date of birth", "birth date", "పుట్టిన తేదీ"],
+        "age": ["age", "వయస్సు"], "height": ["height", "ఎత్తు"],
+        "locG": ["state"], "city": ["city", "town", "location"], "place": ["place", "native place", "address", "స్థలం"],
+        "jobG": ["job type"], "job": ["job", "profession", "occupation", "designation", "ఉద్యోగం"],
+        "salary": ["salary", "annual income", "package"], "tob": ["tob", "time of birth", "birth time"],
+        "rashi": ["rashi", "rasi", "రాశి"], "star": ["star", "nakshatra", "nakshatram", "నక్షత్రం"],
+        "gothram": ["gothram", "gotram", "gotra", "గోత్రం"], "mg": ["maternal gothram", "mother gothram"],
+        "complexion": ["complexion"], "education": ["education", "qualification", "educational qualification", "చదువు"],
+        "caste": ["caste", "community"], "siblings": ["siblings", "brothers and sisters"],
+        "father": ["father", "father's name", "father name", "తండ్రి పేరు"],
+        "fatherOccupation": ["father occupation", "father's occupation", "father job"],
+        "mother": ["mother", "mother's name", "mother name", "తల్లి పేరు"],
+        "motherOccupation": ["mother occupation", "mother's occupation", "mother job"],
+    }
+    lookup = {a.casefold(): k for k, names in aliases.items() for a in names}
+    fields = {}
+    for line in text.splitlines():
+        m = re.match(r"^\s*([^:：=]+?)\s*[:：=]\s*(.+?)\s*$", line)
+        if not m:
+            continue
+        key = lookup.get(m[1].strip().replace("’", "'").casefold())
+        if key and key not in fields:
+            fields[key] = m[2].strip()
+    if "gender" in fields:
+        fields["gender"] = {"female":"Woman", "woman":"Woman", "bride":"Woman", "male":"Man", "man":"Man", "groom":"Man"}.get(fields["gender"].casefold(), "")
+    if "dob" in fields:
+        value = fields.pop("dob")
+        for fmt in ("%d-%m-%Y", "%d/%m/%Y", "%d.%m.%Y", "%Y-%m-%d", "%d %b %Y", "%d %B %Y"):
+            try:
+                date = datetime.strptime(value, fmt).date()
+                today = datetime.now(timezone.utc).date()
+                age = today.year-date.year-((today.month,today.day)<(date.month,date.day))
+                if 18 <= age <= 100:
+                    fields["dob"] = date.isoformat()
+                    fields.setdefault("age", str(age))
+                break
+            except ValueError:
+                continue
+    if "age" in fields:
+        m = re.fullmatch(r"(\d{2})(?:\s*(?:years?|yrs?))?", fields["age"], re.I)
+        if not m or not 18 <= int(m[1]) <= 100: fields.pop("age")
+        else: fields["age"] = m[1]
+    if "salary" in fields:
+        m = re.fullmatch(r"(?:₹\s*)?(\d+(?:\.\d+)?)\s*(?:lpa|lakhs?(?:\s*(?:per annum|/year))?)", fields["salary"], re.I)
+        if m: fields["salary"] = m[1]
+        else: fields.pop("salary")
+    if "tob" in fields:
+        value = fields.pop("tob")
+        for fmt in ("%H:%M", "%I:%M %p", "%I:%M%p"):
+            try: fields["tob"] = datetime.strptime(value.upper(), fmt).strftime("%H:%M"); break
+            except ValueError: continue
+    return fields
+
+
 @app.post("/api/intake/ocr")
 async def ocr_intake(
     file: UploadFile = File(...),
@@ -1216,6 +1273,7 @@ async def ocr_intake(
     return {
         "ocr_text": text,
         "suggested_fields": suggestions,
+        "profile_fields": extract_profile_fields(text),
         "source": {
             "group": source_group,
             "sender": source_sender,
@@ -1340,6 +1398,25 @@ def profile_images(profile_id: str, user=Depends(current_user)):
         raise HTTPException(404, "Profile not found")
 
     return {"images": get_profile_images(profile_id)}
+
+
+@app.delete("/api/profiles/{profile_id}/images/{image_id}")
+def delete_profile_image(profile_id: str, image_id: str, user=Depends(current_user)):
+    profiles = admin_client.table("profiles").select("id,first_submitted_by").eq("id", profile_id).limit(1).execute().data or []
+    if not profiles:
+        raise HTTPException(404, "Profile not found")
+    if user["role"] != "admin" and profiles[0].get("first_submitted_by") != user["id"]:
+        raise HTTPException(403, "Only the original submitter or admin can delete photos")
+    rows = admin_client.table("profile_images").select("id,storage_path").eq("profile_id", profile_id).eq("id", image_id).limit(1).execute().data or []
+    if not rows:
+        raise HTTPException(404, "Photo not found")
+    try:
+        remove_stored_images([rows[0]["storage_path"]])
+    except Exception:
+        raise HTTPException(502, "Could not remove photo from storage")
+    admin_client.table("profile_images").delete().eq("profile_id", profile_id).eq("id", image_id).execute()
+    audit(user["id"], "profile_image_deleted", {"profile_id": profile_id, "image_id": image_id})
+    return {"deleted": True, "image_id": image_id}
 
 
 # --------------------------------------------------
